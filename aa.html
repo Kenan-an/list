@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Performance Regulations Checklist</title>
+<style>
+  :root{--gap:14px;--accent:#0b63d6}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;padding:20px;background:#f6f8fb;color:#111}
+  header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  h1{margin:0;font-size:20px}
+  .controls{display:flex;gap:8px;align-items:center}
+  button{background:var(--accent);color:#fff;border:none;padding:8px 10px;border-radius:6px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(11,99,214,.12)}
+  main{margin-top:18px;display:grid;grid-template-columns:1fr;gap:18px}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .col{background:#fff;border-radius:8px;padding:12px;box-shadow:0 6px 18px rgba(16,24,40,.06)}
+  .col h2{margin:0 0 8px 0;font-size:16px}
+  .item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed #eee}
+  .item:last-child{border-bottom:0}
+  .item label{cursor:pointer;flex:1}
+  .meta{font-size:12px;color:#666;margin-top:4px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .small{font-size:13px;padding:6px 8px}
+  .share-status{font-size:13px;color:#0b63d6}
+  footer{margin-top:18px;font-size:13px;color:#444;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  pre{background:#fff;padding:10px;border-radius:8px;overflow:auto}
+  @media (max-width:720px){ .board{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Performance Regulations — Checklist</h1>
+    <div style="color:#666;font-size:13px;margin-top:6px">Interactive checklist for Car A & Car B — share state with link or export JSON.</div>
+  </div>
+  <div class="controls">
+    <div class="actions">
+      <button id="saveBtn" class="small">Save</button>
+      <button id="loadBtn" class="small ghost">Load</button>
+      <button id="exportBtn" class="small">Export JSON</button>
+      <button id="importBtn" class="small ghost">Import JSON</button>
+      <button id="copyLinkBtn" class="small">Copy Link</button>
+      <button id="resetBtn" class="small ghost">Reset</button>
+      <button id="printBtn" class="small">Print</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="board" aria-label="Checklist board">
+    <div class="col" id="colA">
+      <h2>Car A</h2>
+      <div id="listA"></div>
+    </div>
+    <div class="col" id="colB">
+      <h2>Car B</h2>
+      <div id="listB"></div>
+    </div>
+  </section>
+
+  <section style="margin-top:10px">
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="share-status" id="shareStatus">No shared state loaded.</div>
+      <div style="margin-left:auto"></div>
+    </div>
+  </section>
+
+  <section style="margin-top:12px">
+    <strong>Notes:</strong>
+    <div style="margin-top:6px;color:#555">
+      This checklist was generated from your "Performance Regulations" list upload. Use the Copy Link button to create a URL with the current checked state.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>Generated checklist — editable & shareable</div>
+  <div style="color:#888">Source: user's uploaded file.  [oai_citation:1‡‎⁨نص-4CA0-94EA-49-0⁩.txt](file-service://file_0000000009f4720cba39a6dd19262a10)</div>
+</footer>
+
+<!-- Import / Export helpers -->
+<input id="fileInput" type="file" accept="application/json" style="display:none" />
+
+<script>
+/*
+  Data structure for items.
+  text: display text
+  note: optional extra meta text
+  defaultA, defaultB: boolean initial states (taken from your uploaded file where Car A had several checks)
+*/
+const ITEMS = [
+  {text:"Rear wing visibility", note:"", defaultA:true, defaultB:false},
+  {text:"Rear wing clear air flow", note:"", defaultA:true, defaultB:false},
+  {text:"Rear wing thickness: Absolute Min: 2mm / Absolute Max: 6mm", note:"", defaultA:true, defaultB:false},
+  {text:"Rear wing chord: Absolute Min: 15mm / Absolute Max: 25mm", note:"", defaultA:true, defaultB:false},
+  {text:"Rear wing span: Absolute Min: 50mm", note:"", defaultA:true, defaultB:false},
+  {text:"Front wing visibility", note:"", defaultA:true, defaultB:false},
+  {text:"Front wing clear air flow", note:"", defaultA:false, defaultB:false},
+  {text:"Front wing thickness: Absolute Min: 2mm / Absolute Max: 6mm", note:"", defaultA:false, defaultB:false},
+  {text:"Front wing chord: Absolute Min: 15mm / Absolute Max: 25mm", note:"", defaultA:false, defaultB:false},
+  {text:"Front wing span: Absolute Min: 25mm*2=50mm OR 50mm", note:"", defaultA:false, defaultB:false},
+  {text:"Wheel rotation: Absolute Max: 3°", note:"", defaultA:false, defaultB:false},
+  {text:"Wheels visibility in front view from track surface: Absolute Max: 20mm", note:"", defaultA:true, defaultB:false},
+  {text:"Wheels visibility in side views", note:"", defaultA:true, defaultB:false},
+  {text:"Visibility in top and bottom view behind rear wheels", note:"", defaultA:true, defaultB:false},
+  {text:"Visibility in top and bottom view in front of rear wheels", note:"", defaultA:true, defaultB:false},
+  {text:"Visibility in top and bottom view behind front wheels", note:"", defaultA:true, defaultB:false},
+  {text:"Visibility in top and bottom view in front of front wheels", note:"", defaultA:false, defaultB:false},
+  {text:"Wheels rolling surface ★", note:"", defaultA:true, defaultB:false},
+  {text:"(💨) Race track contact - all four wheels must touch the track", note:"", defaultA:true, defaultB:false},
+  {text:"Wheels' diameter: Absolute Min: 28mm / Absolute Max: 32mm", note:"", defaultA:true, defaultB:false},
+  {text:"Rear wheel track contact: Absolute Min: 17mm", note:"", defaultA:true, defaultB:false},
+  {text:"Front wheel track contact: Absolute Min: 13mm", note:"", defaultA:true, defaultB:false},
+  {text:"Wheelbase: Absolute Min: 120mm / Absolute Max: 140mm", note:"", defaultA:true, defaultB:false},
+  {text:"Distance between rear wheels: Absolute Min: 30mm", note:"", defaultA:true, defaultB:false},
+  {text:"Distance between front wheels: Absolute Min: 38mm", note:"", defaultA:true, defaultB:false},
+  {text:"Power unit visibility: Absolute Min: 5mm", note:"", defaultA:false, defaultB:false},
+  {text:"Halo (without dimensional changes)", note:"", defaultA:true, defaultB:false},
+  {text:"Virtual cargo", note:"", defaultA:true, defaultB:true},
+  {text:"Total weight: Absolute Min: 48g", note:"", defaultA:false, defaultB:false},
+  {text:"The Car assembly must only consist of components listed in T1.1", note:"", defaultA:false, defaultB:false}
+];
+
+// Utilities
+function el(tag, attrs={}, ...children){
+  const e = document.createElement(tag);
+  for(const k in attrs){
+    if(k.startsWith('on') && typeof attrs[k] === 'function') e.addEventListener(k.slice(2), attrs[k]);
+    else if(k === 'html') e.innerHTML = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  for(const c of children) if(c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  return e;
+}
+
+const stateKey = 'perfreg.checklist.v1';
+
+// Render
+function renderList(container, carKey){
+  container.innerHTML = '';
+  ITEMS.forEach((item, i) => {
+    const id = chk-${carKey}-${i};
+    const checked = getState()[carKey][i];
+    const itemDiv = el('div',{class:'item'});
+    const checkbox = el('input',{type:'checkbox',id,checked});
+    checkbox.addEventListener('change', () => {
+      getState()[carKey][i] = checkbox.checked;
+      saveToLocal(); // auto-save on change
+      updateShareStatus();
+    });
+    const label = el('label',{'for':id}, item.text);
+    const meta = item.note ? el('div',{class:'meta'}, item.note) : null;
+    const right = el('div',{}, checkbox);
+    itemDiv.appendChild(checkbox);
+    itemDiv.appendChild(label);
+    if(meta) itemDiv.appendChild(meta);
+    container.appendChild(itemDiv);
+  });
+}
+
+function defaultState(){
+  return {
+    A: ITEMS.map(it => !!it.defaultA),
+    B: ITEMS.map(it => !!it.defaultB)
+  };
+}
+
+function getState(){
+  if(!window._CHECK_STATE) window._CHECK_STATE = defaultState();
+  return window._CHECK_STATE;
+}
+
+function setState(s){
+  window._CHECK_STATE = s;
+  renderAll();
+}
+
+function renderAll(){
+  renderList(document.getElementById('listA'),'A');
+  renderList(document.getElementById('listB'),'B');
+}
+
+// Local save/load
+function saveToLocal(){
+  try{
+    localStorage.setItem(stateKey, JSON.stringify(getState()));
+    document.getElementById('shareStatus').textContent = 'Saved locally.';
+  }catch(e){
+    console.error(e);
+  }
+}
+
+function loadFromLocal(){
+  try{
+    const raw = localStorage.getItem(stateKey);
+    if(raw){ setState(JSON.parse(raw)); document.getElementById('shareStatus').textContent = 'Loaded from local storage.'; }
+    else { setState(defaultState()); document.getElementById('shareStatus').textContent = 'No local save found — loaded defaults.'; }
+  }catch(e){
+    console.error(e);
+  }
+}
+
+// Export / Import
+function exportJSON(){
+  const data = JSON.stringify(getState(), null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'checklist-state.json'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importJSONFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const obj = JSON.parse(reader.result);
+      // basic validation
+      if(obj && Array.isArray(obj.A) && Array.isArray(obj.B) && obj.A.length === ITEMS.length && obj.B.length === ITEMS.length){
+        setState(obj);
+        saveToLocal();
+        document.getElementById('shareStatus').textContent = 'Imported JSON loaded.';
+      } else {
+        alert('Invalid checklist JSON format.');
+      }
+    }catch(e){ alert('Failed to parse JSON: ' + e); }
+  };
+  reader.readAsText(file);
+}
+
+// Share via URL hash
+function makeShareLink(){
+  const s = JSON.stringify(getState());
+  // base64 encode (URI-safe)
+  const b = btoa(unescape(encodeURIComponent(s)));
+  return location.origin + location.pathname + '#state=' + b;
+}
+
+function loadStateFromHash(){
+  if(location.hash && location.hash.startsWith('#state=')){
+    try{
+      const b = location.hash.slice(7);
+      const s = decodeURIComponent(escape(atob(b)));
+      const obj = JSON.parse(s);
+      if(obj && Array.isArray(obj.A) && Array.isArray(obj.B)){
+        setState(obj);
+        document.getElementById('shareStatus').textContent = 'Loaded from shared link.';
+        return true;
+      }
+    }catch(e){
+      console.warn('Failed to load state from URL', e);
+    }
+  }
+  return false;
+}
+
+function updateShareStatus(msg){
+  if(msg) document.getElementById('shareStatus').textContent = msg;
+  else document.getElementById('shareStatus').textContent = 'Changes saved locally.';
+}
+
+// Init & events
+document.getElementById('saveBtn').addEventListener('click', () => { saveToLocal(); updateShareStatus('Saved locally.'); });
+document.getElementById('loadBtn').addEventListener('click', () => { loadFromLocal(); });
+document.getElementById('exportBtn').addEventListener('click', exportJSON);
+document.getElementById('importBtn').addEventListener('click', () => { document.getElementById('fileInput').click(); });
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if(f) importJSONFile(f);
+  e.target.value = '';
+});
+document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+  const link = makeShareLink();
+  try{
+    await navigator.clipboard.writeText(link);
+    updateShareStatus('Shareable link copied to clipboard.');
+  }catch(e){
+    prompt('Copy this link:', link);
+  }
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if(confirm('Reset checklist to defaults?')){ setState(defaultState()); saveToLocal(); updateShareStatus('Reset to defaults.'); }
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+// On load: try hash, else try local, else defaults
+(function init(){
+  const fromHash = loadStateFromHash();
+  if(!fromHash) loadFromLocal();
+  renderAll();
+})();
+</script>
+</body>
+</html>
